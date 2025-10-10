@@ -1,0 +1,26 @@
+package shelly
+
+import (
+	"fmt"
+	"net/http"
+	"obfu5c8/terraform-provider-shelly/pkg/shelly/rpc"
+)
+
+func NewDevice(hostname string) Device {
+
+	return NewDeviceWithHttpClient(hostname, http.DefaultClient)
+}
+
+func NewDeviceWithHttpClient(hostname string, http *http.Client) Device {
+	client := rpc.NewClient(fmt.Sprintf("http://%s/rpc", hostname), http)
+
+	d := Device{
+		Script: DeviceScript{rpc.NewScriptDomain(client)},
+	}
+
+	return d
+}
+
+type Device struct {
+	Script DeviceScript
+}

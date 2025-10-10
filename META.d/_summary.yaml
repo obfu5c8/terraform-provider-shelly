@@ -1,0 +1,12 @@
+
+
+---
+schema: 1.1
+
+partition: tf-ecosystem
+
+summary:
+  owner: obfu5c8
+  description: |
+    Provider to manage shelly devices on the network
+  visibility: public
