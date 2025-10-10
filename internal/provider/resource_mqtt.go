@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"net/http"
-	"strings"
 
 	"github.com/obfu5c8/terraform-provider-shelly/pkg/shelly"
 	shtypes "github.com/obfu5c8/terraform-provider-shelly/pkg/shelly/rpc/types"
@@ -13,7 +12,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -43,13 +41,14 @@ type MqttResourceModel struct {
 	Server        types.String `tfsdk:"server"`
 	ClientId      types.String `tfsdk:"client_id"`
 	User          types.String `tfsdk:"user"`
+	Password      types.String `tfsdk:"password"`
 	SslCa         types.String `tfsdk:"ssl_ca"`
 	TopicPrefix   types.String `tfsdk:"topic_prefix"`
-	RpcNtf        bool         `tfsdk:"rpc_ntf"`
-	StatusNtf     bool         `tfsdk:"status_ntf"`
-	UseClientCert bool         `tfsdk:"use_client_cert"`
-	EnableRpc     bool         `tfsdk:"enable_rpc"`
-	EnableControl bool         `tfsdk:"enable_control"`
+	RpcNtf        types.Bool   `tfsdk:"rpc_ntf"`
+	StatusNtf     types.Bool   `tfsdk:"status_ntf"`
+	UseClientCert types.Bool   `tfsdk:"use_client_cert"`
+	EnableRpc     types.Bool   `tfsdk:"enable_rpc"`
+	EnableControl types.Bool   `tfsdk:"enable_control"`
 }
 
 func (r *MqttResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -69,6 +68,7 @@ func (r *MqttResource) Schema(ctx context.Context, req resource.SchemaRequest, r
 				AttributeTypes: map[string]attr.Type{
 					"hostname": basetypes.StringType{},
 					"password": basetypes.StringType{},
+					"mac":      basetypes.StringType{},
 				},
 			},
 
@@ -81,8 +81,7 @@ func (r *MqttResource) Schema(ctx context.Context, req resource.SchemaRequest, r
 			},
 
 			"enabled": schema.BoolAttribute{
-				Optional: true,
-				Default:  booldefault.StaticBool(true),
+				Required: true,
 			},
 
 			"server": schema.StringAttribute{
@@ -100,6 +99,13 @@ func (r *MqttResource) Schema(ctx context.Context, req resource.SchemaRequest, r
 				Optional:            true,
 			},
 
+			"password": schema.StringAttribute{
+				MarkdownDescription: "Password",
+				Optional:            true,
+				Sensitive:           true,
+				WriteOnly:           true,
+			},
+
 			"ssl_ca": schema.StringAttribute{
 				MarkdownDescription: "SSL CA type",
 				Optional:            true,
@@ -113,31 +119,26 @@ func (r *MqttResource) Schema(ctx context.Context, req resource.SchemaRequest, r
 			"rpc_ntf": schema.BoolAttribute{
 				MarkdownDescription: "",
 				Optional:            true,
-				Default:             booldefault.StaticBool(true),
 			},
 
 			"status_ntf": schema.BoolAttribute{
 				MarkdownDescription: "",
 				Optional:            true,
-				Default:             booldefault.StaticBool(true),
 			},
 
 			"use_client_cert": schema.BoolAttribute{
 				MarkdownDescription: "",
 				Optional:            true,
-				Default:             booldefault.StaticBool(true),
 			},
 
 			"enable_rpc": schema.BoolAttribute{
 				MarkdownDescription: "",
-				Optional:            false,
-				Default:             booldefault.StaticBool(true),
+				Optional:            true,
 			},
 
 			"enable_control": schema.BoolAttribute{
 				MarkdownDescription: "",
 				Optional:            true,
-				Default:             booldefault.StaticBool(true),
 			},
 		},
 	}
@@ -175,44 +176,45 @@ func (r *MqttResource) Create(ctx context.Context, req resource.CreateRequest, r
 
 	var deviceConf DeviceConnectionConfig
 	resp.Diagnostics.Append(data.Device.As(ctx, &deviceConf, basetypes.ObjectAsOptions{})...)
-	device := shelly.NewDeviceWithHttpClient(deviceConf.Hostname, r.client)
-	data.id = fmt.Sprintf("shelly:device:%s:mqtt", deviceConf.Mac)
+	// device := shelly.NewDeviceWithHttpClient(deviceConf.Hostname, r.client)
 
-	// Create the script
-	res, err := device.Mqtt.Create(data.Name.ValueString())
-	if err != nil {
-		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to create script, got error: %s", err))
-		return
-	}
+	data.Id = types.StringValue(fmt.Sprintf("shelly:device:%s:mqtt", deviceConf.Mac))
 
-	// Store the Id
-	data.Id = types.StringValue(fmt.Sprintf("%s/scripts/%d", deviceConf.Hostname, res.Id))
-	data.MqttId = types.Int32Value(int32(res.Id))
+	// // Create the script
+	// res, err := device.Mqtt.Create(data.Name.ValueString())
+	// if err != nil {
+	// 	resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to create script, got error: %s", err))
+	// 	return
+	// }
 
-	// Put the script content
-	_, err = device.Mqtt.PutLongCode(res.Id, strings.NewReader(data.Code.ValueString()))
-	if err != nil {
-		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to write code, got error: %s", err))
-		return
-	}
+	// // Store the Id
+	// data.Id = types.StringValue(fmt.Sprintf("%s/scripts/%d", deviceConf.Hostname, res.Id))
+	// data.MqttId = types.Int32Value(int32(res.Id))
 
-	// Enable the script if required
-	if data.Enabled.ValueBool() {
-		_, err = device.Mqtt.SetEnabled(res.Id, true)
-		if err != nil {
-			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to enable script, got error: %s", err))
-			return
-		}
-	}
+	// // Put the script content
+	// _, err = device.Mqtt.PutLongCode(res.Id, strings.NewReader(data.Code.ValueString()))
+	// if err != nil {
+	// 	resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to write code, got error: %s", err))
+	// 	return
+	// }
 
-	// Start the script if required
-	if data.Started.ValueBool() {
-		_, err = device.Mqtt.Start(res.Id)
-		if err != nil {
-			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to start script, got error: %s", err))
-			return
-		}
-	}
+	// // Enable the script if required
+	// if data.Enabled.ValueBool() {
+	// 	_, err = device.Mqtt.SetEnabled(res.Id, true)
+	// 	if err != nil {
+	// 		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to enable script, got error: %s", err))
+	// 		return
+	// 	}
+	// }
+
+	// // Start the script if required
+	// if data.Started.ValueBool() {
+	// 	_, err = device.Mqtt.Start(res.Id)
+	// 	if err != nil {
+	// 		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to start script, got error: %s", err))
+	// 		return
+	// 	}
+	// }
 
 	// Save data into Terraform state
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
@@ -227,39 +229,39 @@ func (r *MqttResource) Read(ctx context.Context, req resource.ReadRequest, resp 
 		return
 	}
 
+	if data.Device.IsNull() {
+		resp.Diagnostics.AddError("UNKNOWN DEVICE", "Device is null")
+		return
+	}
+
 	var deviceConf DeviceConnectionConfig
-	resp.Diagnostics.Append(data.Device.As(ctx, &deviceConf, basetypes.ObjectAsOptions{})...)
+	resp.Diagnostics.Append(data.Device.As(ctx, &deviceConf, basetypes.ObjectAsOptions{
+		UnhandledNullAsEmpty: true,
+	})...)
 	device := shelly.NewDeviceWithHttpClient(deviceConf.Hostname, r.client)
-	scriptId := int(data.MqttId.ValueInt32())
+	if resp.Diagnostics.HasError() {
+		return
+	}
 
-	tflog.Info(ctx, "Reading state", map[string]interface{}{
-		"scriptId": scriptId,
-		"data":     data.MqttId,
-	})
-
+	tflog.Info(ctx, "Device created", map[string]interface{}{"conf": deviceConf})
 	// Read the code
-	codeRes, err := device.Mqtt.GetCode(shtypes.MqttGetCodeParams{
-		Id: scriptId,
-	})
+	cfg, err := device.Mqtt.GetConfig()
 	if err != nil {
 		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to read script code: %s", err))
 		return
 	}
-	data.Code = types.StringValue(codeRes.Data)
-	tflog.Info(ctx, "Read code")
-
-	// Read name & enabled state
-	configRes, err := device.Mqtt.GetConfig(scriptId)
-	if err != nil {
-		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to read script code: %s", err))
-		return
-	}
-	tflog.Info(ctx, "Read config", map[string]interface{}{
-		"name":    configRes.Name,
-		"enabled": configRes.Enable,
-	})
-	data.Name = types.StringValue(configRes.Name)
-	data.Enabled = types.BoolValue(configRes.Enable)
+	data.Id = types.StringValue(fmt.Sprintf("shelly:device:%s:mqtt", deviceConf.Mac))
+	data.ClientId = types.StringValue(cfg.ClientId)
+	data.EnableControl = types.BoolValue(cfg.EnableControl)
+	data.EnableRpc = types.BoolValue(cfg.EnableRpc)
+	data.Enabled = types.BoolValue(cfg.Enable)
+	data.RpcNtf = types.BoolValue(cfg.RpcNtf)
+	data.Server = types.StringValue(cfg.Server)
+	data.SslCa = types.StringValue(cfg.SslCa)
+	data.StatusNtf = types.BoolValue(cfg.StatusNtf)
+	data.TopicPrefix = types.StringValue(cfg.TopicPrefix)
+	data.UseClientCert = types.BoolValue(cfg.UseClientCert)
+	data.User = types.StringValue(cfg.User)
 
 	// Save updated data into Terraform state
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
@@ -280,47 +282,61 @@ func (r *MqttResource) Update(ctx context.Context, req resource.UpdateRequest, r
 	var deviceConf DeviceConnectionConfig
 	resp.Diagnostics.Append(plan.Device.As(ctx, &deviceConf, basetypes.ObjectAsOptions{})...)
 	device := shelly.NewDeviceWithHttpClient(deviceConf.Hostname, r.client)
-	scriptId := int(current.MqttId.ValueInt32())
 
-	// If Name has changed...
-	if !plan.Name.Equal(current.Name) {
-		tflog.Info(ctx, fmt.Sprintf("Updating script %d name to '%s'", scriptId, plan.Name.ValueString()))
-		_, err := device.Mqtt.SetConfig(shtypes.MqttSetConfigParams{
-			Id: scriptId,
-			Config: shtypes.MqttSettableConfig{
-				Name: plan.Name.ValueString(),
-			},
-		})
-		if err != nil {
-			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to update script name: %s", err))
-			return
-		}
-		tflog.Info(ctx, "Updated name")
-	}
+	device.Mqtt.SetConfig(shtypes.MQTTSetConfigParams{
+		Enable:        plan.Enabled.ValueBool(),
+		Server:        plan.Server.ValueString(),
+		ClientId:      plan.ClientId.ValueString(),
+		User:          plan.User.ValueString(),
+		Password:      plan.Password.ValueString(),
+		SslCa:         plan.SslCa.ValueString(),
+		TopicPrefix:   plan.TopicPrefix.ValueString(),
+		RpcNtf:        plan.RpcNtf.ValueBool(),
+		StatusNtf:     plan.StatusNtf.ValueBool(),
+		UseClientCert: plan.UseClientCert.ValueBool(),
+		EnableRpc:     plan.EnableRpc.ValueBool(),
+		EnableControl: plan.EnableRpc.ValueBool(),
+	})
 
-	// If Started has changed...
-	if !plan.Started.Equal(current.Started) {
-		tflog.Info(ctx, fmt.Sprintf("Setting started from %t to %t", current.Started.ValueBool(), plan.Started.ValueBool()))
-		var err error
-		if plan.Started.ValueBool() {
-			_, err = device.Mqtt.Start(scriptId)
-		} else {
-			_, err = device.Mqtt.Stop(scriptId)
-		}
-		if err != nil {
-			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to update script running state: %s", err))
-			return
-		}
-	}
+	// // If Name has changed...
+	// if !plan.Name.Equal(current.Name) {
+	// 	tflog.Info(ctx, fmt.Sprintf("Updating script %d name to '%s'", scriptId, plan.Name.ValueString()))
+	// 	_, err := device.Mqtt.SetConfig(shtypes.MqttSetConfigParams{
+	// 		Id: scriptId,
+	// 		Config: shtypes.MqttSettableConfig{
+	// 			Name: plan.Name.ValueString(),
+	// 		},
+	// 	})
+	// 	if err != nil {
+	// 		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to update script name: %s", err))
+	// 		return
+	// 	}
+	// 	tflog.Info(ctx, "Updated name")
+	// }
 
-	// If Enabled has changed...
-	if !plan.Enabled.Equal(current.Enabled) {
-		_, err := device.Mqtt.SetEnabled(scriptId, plan.Enabled.ValueBool())
-		if err != nil {
-			resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to update script enabled state: %s", err))
-			return
-		}
-	}
+	// // If Started has changed...
+	// if !plan.Started.Equal(current.Started) {
+	// 	tflog.Info(ctx, fmt.Sprintf("Setting started from %t to %t", current.Started.ValueBool(), plan.Started.ValueBool()))
+	// 	var err error
+	// 	if plan.Started.ValueBool() {
+	// 		_, err = device.Mqtt.Start(scriptId)
+	// 	} else {
+	// 		_, err = device.Mqtt.Stop(scriptId)
+	// 	}
+	// 	if err != nil {
+	// 		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to update script running state: %s", err))
+	// 		return
+	// 	}
+	// }
+
+	// // If Enabled has changed...
+	// if !plan.Enabled.Equal(current.Enabled) {
+	// 	_, err := device.Mqtt.SetEnabled(scriptId, plan.Enabled.ValueBool())
+	// 	if err != nil {
+	// 		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to update script enabled state: %s", err))
+	// 		return
+	// 	}
+	// }
 
 	// Save updated data into Terraform state
 	resp.Diagnostics.Append(resp.State.Set(ctx, &plan)...)
@@ -338,28 +354,31 @@ func (r *MqttResource) Delete(ctx context.Context, req resource.DeleteRequest, r
 
 	var deviceConf DeviceConnectionConfig
 	resp.Diagnostics.Append(data.Device.As(ctx, &deviceConf, basetypes.ObjectAsOptions{})...)
-	device := shelly.NewDeviceWithHttpClient(deviceConf.Hostname, r.client)
+	// device := shelly.NewDeviceWithHttpClient(deviceConf.Hostname, r.client)
 
-	stopRes, err := device.Mqtt.Stop(int(data.MqttId.ValueInt32()))
-	if err != nil {
-		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to stop script: %s", err))
-		return
-	}
-
-	if stopRes.WasRunning {
-		tflog.Info(ctx, "Mqtt stopped")
-	}
-
-	_, err = device.Mqtt.Delete(int(data.MqttId.ValueInt32()))
-	if err != nil {
-		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to delete script: %s", err))
-		return
-	}
+	// TODO: Disable MQTT on the device is all we need to do
 
 	tflog.Info(ctx, "Mqtt deleted")
 
 }
 
 func (r *MqttResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
-	resource.ImportStatePassthroughID(ctx, path.Root("id"), req, resp)
+	tflog.Info(ctx, "!!! IMPORT !!!")
+
+	device := shelly.NewDeviceWithHttpClient(req.ID, r.client)
+	cfg, err := device.Sys.GetConfig()
+	if err != nil {
+		return
+	}
+
+	deviceConf := DeviceConnectionConfig{
+		Hostname: req.ID,
+		Mac:      cfg.Device.Mac,
+	}
+
+	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("device"), deviceConf)...)
+
+	// resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("endpoint"), parts[0])...)
+
+	// resource.ImportStatePassthroughID(ctx, path.Root("id"), req, resp)
 }

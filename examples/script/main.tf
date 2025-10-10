@@ -18,6 +18,14 @@ data "shelly_device" "foo" {
 }
 
 
+resource "shelly_mqtt" "foo" {
+  device = data.shelly_device.foo
+  enabled = true
+
+  client_id = data.shelly_device.foo.mac
+
+}
+
 resource "shelly_script" "foo_123" {
   device = data.shelly_device.foo
 
