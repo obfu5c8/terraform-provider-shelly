@@ -16,6 +16,7 @@ func NewDeviceWithHttpClient(hostname string, http *http.Client) Device {
 	client := rpc.NewClient(fmt.Sprintf("http://%s/rpc", hostname), http)
 
 	d := Device{
+		Sys:    DeviceSys{rpc.NewSysDomain(client)},
 		Script: DeviceScript{rpc.NewScriptDomain(client)},
 	}
 
@@ -23,5 +24,6 @@ func NewDeviceWithHttpClient(hostname string, http *http.Client) Device {
 }
 
 type Device struct {
+	Sys    DeviceSys
 	Script DeviceScript
 }

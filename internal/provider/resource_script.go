@@ -63,6 +63,7 @@ func (r *ScriptResource) Schema(ctx context.Context, req resource.SchemaRequest,
 				AttributeTypes: map[string]attr.Type{
 					"hostname": basetypes.StringType{},
 					"password": basetypes.StringType{},
+					"mac":      basetypes.StringType{},
 				},
 			},
 
@@ -150,7 +151,7 @@ func (r *ScriptResource) Create(ctx context.Context, req resource.CreateRequest,
 	}
 
 	// Store the Id
-	data.Id = types.StringValue(fmt.Sprintf("%s/scripts/%d", deviceConf.Hostname, res.Id))
+	data.Id = types.StringValue(fmt.Sprintf("shelly:device:%s:scripts:%d", deviceConf.Mac, res.Id))
 	data.ScriptId = types.Int32Value(int32(res.Id))
 
 	// Put the script content

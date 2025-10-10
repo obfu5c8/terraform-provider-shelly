@@ -8,7 +8,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/hashicorp/terraform-plugin-log/tflog"
+	"github.com/obfu5c8/terraform-provider-shelly/pkg/shelly"
 )
 
 // Ensure provider defined types fully satisfy framework interfaces.
@@ -27,6 +27,7 @@ type DeviceDataSource struct {
 type DeviceDataSourceModel struct {
 	Hostname types.String `tfsdk:"hostname"`
 	Password types.String `tfsdk:"password"`
+	Mac      types.String `tfsdk:"mac"`
 }
 
 func (d *DeviceDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -46,10 +47,11 @@ func (d *DeviceDataSource) Schema(ctx context.Context, req datasource.SchemaRequ
 			"password": schema.StringAttribute{
 				MarkdownDescription: "Connection Password (optional)",
 				Optional:            true,
-				Sensitive:           true,
+				// Sensitive:           true,
 			},
 			"mac": schema.StringAttribute{
-				Computed: true,
+				MarkdownDescription: "Device Mac address. Used for maintaining unique Ids",
+				Computed:            true,
 			},
 		},
 	}
@@ -85,26 +87,15 @@ func (d *DeviceDataSource) Read(ctx context.Context, req datasource.ReadRequest,
 		return
 	}
 
-	// var deviceConf DeviceConnectionConfig
-	// device := shelly.NewDeviceWithHttpClient(deviceConf.Hostname, d.client)
+	device := shelly.NewDeviceWithHttpClient(data.Hostname.ValueString(), d.client)
+	cfg, err := device.Sys.GetConfig()
+	if err != nil {
+		resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to read device config, got error: %s", err))
+		return
+	}
 
-	// device.Sys.GetConfig()
-
-	// If applicable, this is a great opportunity to initialize any necessary
-	// provider client data and make a call using it.
-	// httpResp, err := d.client.Do(httpReq)
-	// if err != nil {
-	//     resp.Diagnostics.AddError("Client Error", fmt.Sprintf("Unable to read example, got error: %s", err))
-	//     return
-	// }
-
-	// For the purposes of this example code, hardcoding a response value to
-	// save into the Terraform state.
-	// data.Hostname = types.StringValue("example-id")
-
-	// Write logs using the tflog package
-	// Documentation: https://terraform.io/plugin/log
-	tflog.Trace(ctx, "read a data source")
+	// Grab the Mac address from the device
+	data.Mac = types.StringValue(cfg.Device.Mac)
 
 	// Save data into Terraform state
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)

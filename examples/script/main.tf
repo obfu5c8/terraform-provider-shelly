@@ -14,7 +14,7 @@ provider "shelly" {}
 
 
 data "shelly_device" "foo" {
-  hostname = "192.168.33.44"
+  hostname = "10.66.202.207"
 }
 
 
