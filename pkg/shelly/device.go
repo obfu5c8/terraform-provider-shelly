@@ -18,6 +18,7 @@ func NewDeviceWithHttpClient(hostname string, http *http.Client) Device {
 	d := Device{
 		Sys:    DeviceSys{rpc.NewSysDomain(client)},
 		Script: DeviceScript{rpc.NewScriptDomain(client)},
+		Mqtt:   DeviceMqtt{rpc.NewMQTTDomain(client)},
 	}
 
 	return d
@@ -26,4 +27,5 @@ func NewDeviceWithHttpClient(hostname string, http *http.Client) Device {
 type Device struct {
 	Sys    DeviceSys
 	Script DeviceScript
+	Mqtt   DeviceMqtt
 }

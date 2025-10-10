@@ -3,6 +3,7 @@ package main
 var Domains = []Domain{
 	SysDomain,
 	ScriptDomain,
+	MqttDomain,
 }
 
 var ScriptDomain = Domain{
@@ -100,6 +101,45 @@ var SysDomain = Domain{
 			NoParams: true,
 			Comment: `
 				Returns system configuration`,
+		},
+	},
+}
+
+var MqttDomain = Domain{
+	Name: "MQTT",
+	Comment: `
+		The MQTT component handles configuration and status of the outbound MQTT connection. The supported Quality of service level is 1, which guarantees that a message is delivered at least one time to the receiver. Here, you can find how to configure your device to connect to an MQTT server.
+
+		A number of features are supported over the MQTT connection:
+
+		an RPC channel. It can be disabled via the enable_rpc config flag.
+		RPC notifications, identical to notifications emitted over other persistent RPC channels like websocket, controlled with the rpc_ntf configuration flag.
+		Status updates: the entire status payload of components is published on <topic_prefix>/status/<component:id>, controlled with the status_ntf configuration flag.
+		MQTT control interface for components, enabled with the enable_control configuration flag.
+		MQTT supports the minimal component interface:
+
+		MQTT.SetConfig to update the component's configuration
+		MQTT.GetConfig to obtain the component's configuration
+		MQTT.GetStatus to obtain the component's status
+	`,
+
+	Methods: []Method{
+		{
+			Name:     "GetConfig",
+			NoParams: true,
+			Comment: `
+				`,
+		},
+		{
+			Name: "SetConfig",
+			Comment: `
+				`,
+		},
+		{
+			Name:     "GetStatus",
+			NoParams: true,
+			Comment: `
+				`,
 		},
 	},
 }
