@@ -3,7 +3,8 @@ package rpc
 import (
 	"fmt"
 	"io"
-	"obfu5c8/terraform-provider-shelly/pkg/shelly/rpc/types"
+
+	"github.com/obfu5c8/terraform-provider-shelly/pkg/shelly/rpc/types"
 )
 
 // Additional methods for the Script domain

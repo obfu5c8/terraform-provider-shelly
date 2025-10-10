@@ -25,12 +25,12 @@ func RpcType(domain, method, kind string) string {
 
 func main() {
 
-	// const rpcPkg = "obfu5c8/terraform-provider-shelly/pkg/shelly/rpc"
-	const typesPkg = "obfu5c8/terraform-provider-shelly/pkg/shelly/rpc/types"
+	// const rpcPkg = "github.com/obfu5c8/terraform-provider-shelly/pkg/shelly/rpc"
+	const typesPkg = "github.com/obfu5c8/terraform-provider-shelly/pkg/shelly/rpc/types"
 
 	for _, domain := range Domains {
 
-		domainFilename := fmt.Sprintf("../domain_%s.gen.go", domain.Name)
+		domainFilename := fmt.Sprintf("./domain_%s.gen.go", domain.Name)
 		domainStructName := fmt.Sprintf("%sDomain", domain.Name)
 
 		f := NewFilePathName(fmt.Sprintf("domain_%s", domain.Name), "rpc")

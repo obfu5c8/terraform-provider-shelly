@@ -6,7 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"log"
-	"obfu5c8/terraform-provider-shelly/pkg/shelly"
+
+	"github.com/obfu5c8/terraform-provider-shelly/pkg/shelly"
 )
 
 const HOST = "10.66.202.207"

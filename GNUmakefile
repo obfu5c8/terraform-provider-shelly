@@ -6,21 +6,17 @@ ROOT := $(dir $(mkfile_path))
 default: fmt lint install generate
 
 build:
-	go build -v ./...
 	go build -v -o bin/terraform-provider-shelly
 
-build-local:
-	go build -v -o bin/terraform-provider-shelly 
 
 install: build
-	go install -v ./...
+	go install -v .
 
 lint:
-	golangci-lint run
+	go tool golangci-lint run
 
 generate:
-	cd pkg/shelly/rpc/gen; go run .
-	cd tools; go generate ./...
+	go generate ./...
 
 fmt:
 	gofmt -s -w -e .
@@ -32,4 +28,4 @@ testacc:
 	TF_ACC=1 go test -v -cover -timeout 120m ./...
 
 
-.PHONY: fmt lint test testacc build install generate tools
+.PHONY: fmt lint test testacc build install generate

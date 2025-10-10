@@ -3,8 +3,9 @@ package shelly
 import (
 	"fmt"
 	"io"
-	"obfu5c8/terraform-provider-shelly/pkg/shelly/rpc"
-	"obfu5c8/terraform-provider-shelly/pkg/shelly/rpc/types"
+
+	"github.com/obfu5c8/terraform-provider-shelly/pkg/shelly/rpc"
+	"github.com/obfu5c8/terraform-provider-shelly/pkg/shelly/rpc/types"
 )
 
 type DeviceScript struct {

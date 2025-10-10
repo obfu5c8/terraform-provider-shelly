@@ -4,9 +4,10 @@ import (
 	"context"
 	"fmt"
 	"net/http"
-	"obfu5c8/terraform-provider-shelly/pkg/shelly"
-	shtypes "obfu5c8/terraform-provider-shelly/pkg/shelly/rpc/types"
 	"strings"
+
+	"github.com/obfu5c8/terraform-provider-shelly/pkg/shelly"
+	shtypes "github.com/obfu5c8/terraform-provider-shelly/pkg/shelly/rpc/types"
 
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"

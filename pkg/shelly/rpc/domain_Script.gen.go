@@ -1,7 +1,7 @@
 // This file was auto-generated. Do not edit
 package rpc
 
-import "obfu5c8/terraform-provider-shelly/pkg/shelly/rpc/types"
+import "github.com/obfu5c8/terraform-provider-shelly/pkg/shelly/rpc/types"
 
 func NewScriptDomain(client Client) ScriptDomain {
 	return ScriptDomain{client: client}

@@ -3,7 +3,8 @@ package shelly
 import (
 	"fmt"
 	"net/http"
-	"obfu5c8/terraform-provider-shelly/pkg/shelly/rpc"
+
+	"github.com/obfu5c8/terraform-provider-shelly/pkg/shelly/rpc"
 )
 
 func NewDevice(hostname string) Device {

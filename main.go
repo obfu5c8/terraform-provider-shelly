@@ -5,7 +5,7 @@ import (
 	"flag"
 	"log"
 
-	"obfu5c8/terraform-provider-shelly/internal/provider"
+	"github.com/obfu5c8/terraform-provider-shelly/internal/provider"
 
 	"github.com/hashicorp/terraform-plugin-framework/providerserver"
 )
